@@ -1,94 +1,62 @@
-# Premios Kaos Cine Klub 🎬
+# Premios Kaos Cine Klub
 
-App web para la ceremonia de premiación del club de cine: cada miembro vota en secreto desde su celular, **una categoría a la vez**, y el ganador se revela en vivo en todas las pantallas (con cuenta regresiva de cine) cuando el anfitrión cierra la votación.
+Web estática en HTML, CSS y JavaScript puro para GitHub Pages, conectada a **Supabase** (plan gratis) con actualización en tiempo real.
 
-Es una sola página (`index.html`), sin dependencias ni paso de compilación.
+## Estructura del proyecto
 
-## ⚠️ Importante: dónde funciona
-
-La votación compartida usa la base de datos y el sistema de usuarios de los **artifacts de Claude** (`claude.use("db")` y `claude.use("user")`). Por eso:
-
-- **Publicada como artifact en claude.ai: funciona completa.**
-- **Alojada en GitHub Pages u otro hosting: se abre, pero no se puede votar** (muestra el aviso de que hay que abrirla con la cuenta de Claude), porque ahí no existen esas funciones.
-
-Este repositorio sirve como respaldo, control de versiones y base para modificar la app. Para que funcione fuera de Claude hay que reemplazar el almacenamiento por un backend propio (por ejemplo Firebase o Supabase); ver "Migrar a un backend propio".
-
-## Cómo publicarla como artifact en Claude
-
-1. Pedile a Claude que publique `index.html` como artifact.
-2. Al publicar, declarar estas capacidades:
-
-```json
-{
-  "db": {
-    "rules": [
-      { "path": "ceremony", "read": "view",     "write": "admin" },
-      { "path": "results",  "read": "view",     "write": "admin" },
-      { "path": "votes",    "read": "admin",    "write": "self" },
-      { "path": "votes/{self}", "read": "interact", "write": "interact" }
-    ]
-  },
-  "user": {}
-}
+```text
+/
+├── index.html          # Web de votantes (ingreso, 3 etapas, revelación en vivo y cierre)
+├── admin.html          # Panel de organizadoras (botones de 1 clic para cada etapa)
+├── css/
+│   └── styles.css      # Estilos base de gala (variables de color y tipografía editables)
+├── js/
+│   └── app.js          # Configuración de Supabase + lógica de la app
+├── assets/
+│   └── logo.png        # Logo y favicon del club
+├── supabase/
+│   └── setup.sql       # Script único para crear tablas, seguridad, integrantes y funciones
+└── README.md
 ```
 
-3. Compartir el link con nivel **Contributor** para que los miembros puedan votar. Cada miembro debe abrirlo con su cuenta de Claude.
-4. Cargar el documento `ceremony/main` con las categorías (o editarlas desde el panel del anfitrión), con esta forma:
+---
 
-```json
-{
-  "active": null,
-  "cats": [
-    { "id": "c1", "name": "Mejor película del año", "noms": ["Película A", "Película B", "Película C"] }
-  ]
-}
-```
+## Integrantes y códigos
 
-## Cómo se usa
+| Integrante | Código |
+| --- | --- |
+| Lali | `LALI14` |
+| Juanfra | `JUAN37` |
+| Juliana | `JULIA52` |
+| Julian | `JULI89` |
+| Memé | `MEME23` |
+| Munir | `MUNI64` |
+| Korla | `KORL41` |
+| Coco | `COCO78` |
+| Carmona | `CARM95` |
+| Barroso | `BARR19` |
+| Urtado | `URTA63` |
+| Mari | `MARI84` |
 
-- **Miembros:** pestaña **Votar**. Eligen un nominado y tocan "Enviar mi voto". Pueden cambiarlo hasta que se cierre la votación.
-- **Resultados (proyector):** pestaña **Resultados**, en la computadora conectada al proyector.
-- **Anfitrión (dueño del artifact):** engranaje ⚙️ arriba a la derecha. Pide una contraseña (`estoescine`, editable en la función `vLock` de `index.html`). Desde ahí:
-  1. Edita categorías y nominados (una por línea: `Categoría: Nominado 1 | Nominado 2`).
-  2. Abre la votación de un premio.
-  3. Cierra la votación y revela el ganador: todas las pantallas pasan a Resultados, cuenta regresiva de 5 segundos y aparece el ganador.
-  4. Repite con el siguiente premio.
+---
 
-La contraseña es solo un candado de comodidad: está en el código de la página. La protección real son las reglas de la base de datos, que solo permiten escribir categorías y resultados al dueño.
+## Puesta en marcha (3 minutos)
 
-## Estructura de datos
+1. Creá un proyecto gratis en [supabase.com](https://supabase.com).
+2. En el menú izquierdo abrí **SQL Editor → New query**, pegá todo el contenido de [`supabase/setup.sql`](supabase/setup.sql) y hacé clic en **Run**.
+   - *(Opcional)* Cambiá `'estoescine'` por la clave admin que quieras antes de ejecutarlo (o después desde **Table Editor → `config_privada`**).
+3. En **Project Settings → API / API Keys**, copiá:
+   - `Project URL`
+   - `Publishable key` (`sb_publishable_...`, antes llamada `anon public`) — **nunca** uses la `Secret key` en el frontend.
+4. Pegalos en `SUPABASE_URL` y `SUPABASE_ANON_KEY` arriba de todo en [`js/app.js`](js/app.js).
+5. Subí el repo a GitHub y activá **Settings → Pages → `main` / `(root)`**.
 
-| Ruta | Contenido | Quién lee | Quién escribe |
-|------|-----------|-----------|---------------|
-| `ceremony/main` | `cats` y `active` (categoría en votación) | todos | dueño |
-| `results/{idCategoría}` | ganador, conteos, nominados, hora | todos | dueño |
-| `votes/{idUsuario}` | `picks` con el voto por categoría | dueño | cada usuario, solo el suyo |
+---
 
-El voto es secreto entre miembros, pero el dueño puede leer los votos individuales porque es quien hace el conteo. Los votos enviados no se pueden borrar desde la app.
+## Cómo se usa durante todo el evento
 
-## Subir a GitHub
+Todo se maneja con botones desde `admin.html` (no hace falta tocar tablas ni Excel):
 
-```bash
-git init
-git add .
-git commit -m "Premios Kaos Cine Klub"
-git branch -M main
-git remote add origin https://github.com/TU-USUARIO/kaos-cine-klub-premios.git
-git push -u origin main
-```
-
-O desde la web: crear el repositorio, "Add file → Upload files" y arrastrar `index.html`, `README.md` y `.gitignore`.
-
-## Migrar a un backend propio
-
-Para usarla en GitHub Pages hay que reemplazar, en `index.html`:
-
-- `claude.use('db')` por un cliente de tu backend (documentos `ceremony/main`, `results/*`, `votes/*` con lectura en tiempo real).
-- `claude.use('user')` por un inicio de sesión propio (para `uid` y para saber quién es el anfitrión).
-- Las reglas de acceso de la tabla anterior por reglas de seguridad del backend (en Firebase, Firestore Security Rules).
-
-El resto de la interfaz (votación, cuenta regresiva, resultados, panel) no cambia.
-
-## Créditos
-
-Tipografías: [Bungee](https://fonts.google.com/specimen/Bungee) y [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) (Google Fonts, licencia OFL). Logo de Kaos Cine Klub.
+1. **1 semana antes (`fase1`):** los 12 votan 12 categorías de las 20 propuestas (podés editar los nombres antes desde `admin.html → 1. Categorías`). Al cerrar, tocás **"Cerrar Etapa 1 y elegir Top 12"**.
+2. **3 días antes (`fase2`):** votan 3 nominados por cada una de las 12 categorías. Al cerrar, tocás **"Cerrar Etapa 2 y fijar Top 3"**.
+3. **Día de la gala (`votacion` / `revelando` / `finalizada`):** abrís cada terna con un clic (los 3 nominados quedan bloqueados y votan los otros 9), ves quién falta votar en vivo, tocás **"Cerrar votación y revelar ganador"** y al final **"Finalizar gala"**.
